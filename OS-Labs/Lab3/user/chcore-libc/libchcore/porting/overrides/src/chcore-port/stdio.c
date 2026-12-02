@@ -130,7 +130,9 @@ static int get_one_char(void)
 
 static void put(char buffer[], unsigned size)
 {
-        chcore_syscall2(CHCORE_SYS_putstr, (vaddr_t)buffer, size);
+        /* LAB 3 TODO BEGIN */
+        /* Send the output buffer and its length to the kernel. */
+        /* LAB 3 TODO END */
 }
 
 #define MAX_LINE_SIZE 4095

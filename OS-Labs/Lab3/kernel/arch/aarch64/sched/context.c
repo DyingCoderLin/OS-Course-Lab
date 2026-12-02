@@ -21,10 +21,9 @@ void init_thread_ctx(struct thread *thread, vaddr_t stack, vaddr_t func,
 {
         /* Fill the context of the thread */
 
-        thread->thread_ctx->ec.reg[SP_EL0] = stack;
-        thread->thread_ctx->ec.reg[ELR_EL1] = func;
-        thread->thread_ctx->ec.reg[SPSR_EL1] =
-                type <= TYPE_KERNEL ? SPSR_EL1_KERNEL : SPSR_EL1_USER;
+        /* LAB 3 TODO BEGIN */
+        /* Set the initial stack, entry address and processor state for the thread type. */
+        /* LAB 3 TODO END */
 
         /* Set the state of the thread */
         thread->thread_ctx->state = TS_INIT;

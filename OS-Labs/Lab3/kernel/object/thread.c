@@ -234,26 +234,28 @@ void create_root_thread(void)
                 memcpy(&raw_flags, phdr + PHDR_FLAGS_OFF, sizeof(raw_flags));
                 flags = le32_to_cpu(raw_flags);
 
-                /* LAB 3 TODO BEGIN */
-                /* Read the segment offset, address and sizes; check that its file contents fit. */
-                /* LAB 3 TODO END */
+                offset = read_phdr_u64(phdr + PHDR_OFFSET_OFF);
+                vaddr = read_phdr_u64(phdr + PHDR_VADDR_OFF);
+                filesz = read_phdr_u64(phdr + PHDR_FILESZ_OFF);
+                memsz = read_phdr_u64(phdr + PHDR_MEMSZ_OFF);
+                BUG_ON(filesz > memsz);
 
                 struct pmobject *segment_pmo = NULL;
-                /* LAB 3 TODO BEGIN */
-                /* Create the memory object for this segment and record the result. */
-                ret = -ENOMEM;
-                /* LAB 3 TODO END */
+                ret = create_pmo(memsz, PMO_DATA, root_cap_group, 0,
+                                 &segment_pmo, PMO_ALL_RIGHTS);
 
                 BUG_ON(ret < 0);
 
-                /* LAB 3 TODO BEGIN */
-                /* Copy the file-backed bytes into the segment memory object. */
-                /* LAB 3 TODO END */
+                memcpy((void *)phys_to_virt(segment_pmo->start),
+                       image + offset, filesz);
 
                 unsigned vmr_flags = 0;
-                /* LAB 3 TODO BEGIN */
-                /* Translate the ELF segment permissions into virtual memory permissions. */
-                /* LAB 3 TODO END */
+                if (flags & PHDR_FLAGS_R)
+                        vmr_flags |= VMR_READ;
+                if (flags & PHDR_FLAGS_W)
+                        vmr_flags |= VMR_WRITE;
+                if (flags & PHDR_FLAGS_X)
+                        vmr_flags |= VMR_EXEC;
 
                 ret = vmspace_map_range(init_vmspace,
                                         vaddr,

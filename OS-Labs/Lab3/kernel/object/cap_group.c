@@ -346,14 +346,19 @@ cap_t sys_create_cap_group(unsigned long cap_group_args_p)
         }
 
         /* cap current cap_group */
-        new_cap_group = obj_alloc(TYPE_CAP_GROUP, sizeof(*new_cap_group));
+        /* LAB 3 TODO BEGIN */
+        /* Allocate the capability group for the new process. */
+        new_cap_group = NULL;
+        /* LAB 3 TODO END */
         if (!new_cap_group) {
                 r = -ENOMEM;
                 goto out_fail;
         }
-        r = cap_group_init_user(new_cap_group, BASE_OBJECT_NUM, &args);
-        if (r < 0)
-                goto out_free_obj_new_grp;
+        /* LAB 3 TODO BEGIN */
+        /* Initialize the group from user arguments and handle failure. */
+        r = -EINVAL;
+        goto out_free_obj_new_grp;
+        /* LAB 3 TODO END */
 
         cap = cap_alloc(current_cap_group, new_cap_group);
         if (cap < 0) {
@@ -375,7 +380,10 @@ cap_t sys_create_cap_group(unsigned long cap_group_args_p)
         }
 
         /* 2st cap is vmspace */
-        vmspace = obj_alloc(TYPE_VMSPACE, sizeof(*vmspace));
+        /* LAB 3 TODO BEGIN */
+        /* Allocate the virtual address space for the new process. */
+        vmspace = NULL;
+        /* LAB 3 TODO END */
 
         if (!vmspace) {
                 r = -ENOMEM;
@@ -411,21 +419,30 @@ struct cap_group *create_root_cap_group(char *name, size_t name_len)
         struct vmspace *vmspace = NULL;
         cap_t slot_id;
 
-        cap_group = obj_alloc(TYPE_CAP_GROUP, sizeof(*cap_group));
+        /* LAB 3 TODO BEGIN */
+        /* Allocate the root capability group. */
+        /* LAB 3 TODO END */
         BUG_ON(!cap_group);
 
-        cap_group_init_common(cap_group, BASE_OBJECT_NUM, ROOT_CAP_GROUP_BADGE);
+        /* LAB 3 TODO BEGIN */
+        /* Initialize the root group with its designated badge. */
+        /* LAB 3 TODO END */
         slot_id = cap_alloc(cap_group, cap_group);
 
         BUG_ON(slot_id != CAP_GROUP_OBJ_ID);
 
-        vmspace = obj_alloc(TYPE_VMSPACE, sizeof(*vmspace));
+        /* LAB 3 TODO BEGIN */
+        /* Allocate the root virtual address space. */
+        /* LAB 3 TODO END */
         BUG_ON(!vmspace);
 
         /* fixed PCID 1 for root process, PCID 0 is not used. */
         vmspace_init(vmspace, ROOT_PROCESS_PCID);
 
-        slot_id = cap_alloc(cap_group, vmspace);
+        /* LAB 3 TODO BEGIN */
+        /* Install the address-space capability and record its slot. */
+        slot_id = -1;
+        /* LAB 3 TODO END */
 
         BUG_ON(slot_id != VMSPACE_OBJ_ID);
 
