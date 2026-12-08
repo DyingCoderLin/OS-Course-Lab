@@ -7,6 +7,8 @@
 3. [IPC](./Lab4/IPC.html): 使ChCore支持进程间通信
 4. [IPC调优](./Lab4/performance.html): 为ChCore的IPC针对测试的特点进行调优。
 
+_**本次课堂练习仅需要完成练习6、7即可，其他练习的代码已补全。思考题无需作答**_
+
 跟先前的Lab相同，本实验代码包含了基础的 ChCore 操作系统镜像，除了练习题相关部分的源码以外（指明需要阅读的代码），其余部分通过二进制格式提供。
 在正确完成本实验的练习题之后，你可以在树莓派3B+QEMU或开发板上进入 ChCore shell。
 注释`/* LAB 4 TODO BEGIN (exercise #) */`和`/* LAB 4 TODO END (exercise #) */`之间代表需要填空的代码部分。

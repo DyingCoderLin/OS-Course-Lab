@@ -118,19 +118,15 @@ int get_cpubind(struct thread *thread)
  */
 struct thread *find_runnable_thread(struct list_head *thread_list)
 {
-        struct thread *thread = NULL;
+        struct thread *candidate;
 
-        /* LAB 4 TODO BEGIN (exercise 3) */
-        /* Tip 1: use for_each_in_list to iterate the thread list */
-        /*
-         * Tip 2: Find the first thread in the ready queue that
-         * satisfies (!thread->thread_ctx->is_suspended && 
-         * (thread->thread_ctx->kernel_stack_state == KS_FREE
-         * || thread == current_thread))
-         */
-
-        /* LAB 4 TODO END (exercise 3) */
-        return thread;
+        for_each_in_list(candidate, struct thread, ready_queue_node, thread_list) {
+                if (!thread_is_suspend(candidate)
+                    && (candidate == current_thread
+                        || candidate->thread_ctx->kernel_stack_state == KS_FREE))
+                        return candidate;
+        }
+        return NULL;
 }
 
 /* Global interfaces */
@@ -453,11 +449,7 @@ int sched_init(struct sched_ops *sched_ops)
 void sys_yield(void)
 {
         current_thread->thread_ctx->sc->budget = 0;
-        /* LAB 4 TODO BEGIN (exercise 4) */
-        /* Trigger sched */
-        /* Note: you should just add a function call (one line of code) */
-
-        /* LAB 4 TODO END (exercise 4) */
+        sched();
         eret_to_thread(switch_context());
 }
 

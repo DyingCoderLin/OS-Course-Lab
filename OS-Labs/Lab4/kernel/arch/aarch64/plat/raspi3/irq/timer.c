@@ -41,29 +41,16 @@ void plat_timer_init(void)
 	asm volatile ("mrs %0, cntpct_el0":"=r" (cntp_init));
 	kdebug("timer init cntpct_el0 = %lu\n", cntp_init);
 
-	/* LAB 4 TODO BEGIN (exercise 5) */
-	/* Note: you should add three lines of code. */
-	/* Read system register cntfrq_el0 to cntp_freq*/
-	UNUSED(timer_ctl);
-
-	/* Calculate the cntp_tval based on TICK_MS and cntp_freq */
-
-	/* Write cntp_tval to the system register cntp_tval_el0 */
-
-	/* LAB 4 TODO END (exercise 5) */
-
+	asm volatile ("mrs %0, cntfrq_el0" : "=r"(cntp_freq));
+	cntp_tval = cntp_freq * TICK_MS / 1000;
+	plat_set_next_timer(cntp_tval);
 
 	tick_per_us = cntp_freq / 1000 / 1000;
 	/* Enable CNTPNSIRQ and CNTVIRQ */
 	put32(core_timer_irqcntl[cpuid], INT_SRC_TIMER1 | INT_SRC_TIMER3);
 
-	/* LAB 4 TODO BEGIN (exercise 5) */
-	/* Note: you should add two lines of code. */
-	/* Calculate the value of timer_ctl */
-
-	/* Write timer_ctl to the control register (cntp_ctl_el0) */
-
-	/* LAB 4 TODO END (exercise 5) */
+	timer_ctl = 1;
+	asm volatile ("msr cntp_ctl_el0, %0" :: "r"(timer_ctl));
 	lab4_test_timer_init();
 	return;
 }

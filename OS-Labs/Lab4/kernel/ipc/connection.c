@@ -114,14 +114,8 @@ static int register_server(struct thread *server, unsigned long ipc_routine,
          * No need to validate such address because the server just
          * kill itself if the address is illegal.
          */
-        /* LAB 4 TODO BEGIN (exercise 7) */
-        /* Complete the config structure, replace xxx with actual values */
-        /* Record the ipc_routine_entry  */
-        // config->declared_ipc_routine_entry = xxx;
-
-        /* Record the registration cb thread */
-        // config->register_cb_thread = xxx;
-        /* LAB 4 TODO END (exercise 7) */
+        config->declared_ipc_routine_entry = ipc_routine;
+        config->register_cb_thread = register_cb_thread;
 
         register_cb_config = kmalloc(sizeof(*register_cb_config));
         if (!register_cb_config) {
@@ -265,13 +259,10 @@ static int create_connection(struct thread *client, struct thread *server,
          */
         conn->client_badge = current_cap_group->badge;
 
-        /* LAB 4 TODO BEGIN (exercise 7) */
-        /* Complete the following fields of shm, replace xxx with actual values */
-        // conn->shm.client_shm_uaddr = xxx;
-        // conn->shm.shm_size = xxx;
-        // conn->shm.shm_cap_in_client = xxx;
-        // conn->shm.shm_cap_in_server = xxx;
-        /* LAB 4 TODO END (exercise 7) */
+        conn->shm.client_shm_uaddr = shm_addr_client;
+        conn->shm.shm_size = shm_size;
+        conn->shm.shm_cap_in_client = shm_cap_client;
+        conn->shm.shm_cap_in_server = shm_cap_server;
 
         lock_init(&conn->ownership);
         /* Initialize the connection (end) */
@@ -927,10 +918,7 @@ int sys_ipc_register_cb_return(cap_t server_handler_thread_cap,
         obj_put(ipc_server_handler_thread);
         /* Initialize the ipc configuration for the handler_thread (end) */
 
-        /* LAB 4 TODO BEGIN (exercise 7) */
-        /* Complete the server_shm_uaddr field of shm, replace xxx with the actual value */
-        // conn->shm.server_shm_uaddr = xxx;
-        /* LAB 4 TODO END (exercise 7) */
+        conn->shm.server_shm_uaddr = server_shm_addr;
         /* Fill the server information in the IPC connection. */
         conn->server_handler_thread = ipc_server_handler_thread;
         conn->state = CONN_VALID;

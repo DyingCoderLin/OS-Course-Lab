@@ -56,11 +56,8 @@ int __rr_sched_enqueue(struct thread *thread, int cpuid)
         thread->thread_ctx->cpuid = cpuid;
         thread_set_ts_ready(thread);
         obj_ref(thread);
-        /* LAB 4 TODO BEGIN (exercise 2) */
-        /* Insert thread into the ready queue of cpuid and update queue length */
-        /* Note: you should add two lines of code. */
-
-        /* LAB 4 TODO END (exercise 2) */
+        list_append(&thread->ready_queue_node, &rr_ready_queue_meta[cpuid].queue_head);
+        rr_ready_queue_meta[cpuid].queue_len++;
 
         return 0;
 }
@@ -145,11 +142,8 @@ int __rr_sched_dequeue(struct thread *thread)
                 return -EINVAL;
         }
 
-        /* LAB 4 TODO BEGIN (exercise 3) */
-        /* Delete thread from the ready queue and upate the queue length */
-        /* Note: you should add two lines of code. */
-
-        /* LAB 4 TODO END (exercise 3) */
+        list_del(&thread->ready_queue_node);
+        rr_ready_queue_meta[thread->thread_ctx->cpuid].queue_len--;
         obj_put(thread);
         return 0;
 }
@@ -265,10 +259,8 @@ int rr_sched(void)
                                         switch_to_thread(old);
                                         return 0; /* no schedule needed */
                                 }
-                        /* LAB 4 TODO BEGIN (exercise 4) */
-                        /* Refill budget for current running thread (old) and enqueue the current thread.*/
-
-                        /* LAB 4 TODO END (exercise 4) */
+                                rr_sched_refill_budget(old, DEFAULT_BUDGET);
+                                BUG_ON(rr_sched_enqueue(old));
 
                         } else if (!thread_is_ts_blocking(old)
                                    && !thread_is_ts_waiting(old)) {
@@ -287,10 +279,13 @@ int rr_sched(void)
 
 int rr_sched_init(void)
 {
-        /* LAB 4 TODO BEGIN (exercise 1) */
-        /* Initial the ready queues (rr_ready_queue_meta) for each CPU core */
+        for (unsigned int cpu = 0; cpu < PLAT_CPU_NUM; cpu++) {
+                struct queue_meta *queue = &rr_ready_queue_meta[cpu];
 
-        /* LAB 4 TODO END (exercise 1) */
+                init_list_head(&queue->queue_head);
+                queue->queue_len = 0;
+                lock_init(&queue->queue_lock);
+        }
 
         lab4_test_scheduler_meta();
         return 0;
