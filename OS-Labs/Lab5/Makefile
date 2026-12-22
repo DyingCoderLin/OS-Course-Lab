@@ -1,4 +1,4 @@
 LAB := 5
-TIMEOUT := 480 120 120 120 120
+TIMEOUT := 30
 
 include $(CURDIR)/../Scripts/lab.mk

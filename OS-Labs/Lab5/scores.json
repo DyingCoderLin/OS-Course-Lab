@@ -1,0 +1,5 @@
+[
+  {"capture": "FSM lookup passed", "msg": "Mount lookup", "proposed": 40},
+  {"capture": "FSM reply passed", "msg": "Mount reply", "proposed": 30},
+  {"capture": "All fs tests passed", "msg": "File system integration", "proposed": 30}
+]

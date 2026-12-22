@@ -5,7 +5,7 @@ ifeq ($(V), 1)
 	Q :=
 endif
 
-GRADER := $(SCRIPTS)/extras/lab5/grader.sh
+GRADER := $(SCRIPTS)/extras/lab5/grade.py
 BUILDDIR := $(LABDIR)/build
 KERNEL_IMG := $(BUILDDIR)/kernel.img
 _QEMU := $(SCRIPTS)/qemu_wrapper.sh $(QEMU)
@@ -49,9 +49,7 @@ qemu-gdb: build
 gdb:
 	$(Q)$(GDB) --nx -x $(SCRIPTS)/gdb/gdbinit
 
-grade:
-	$(Q)(test -f ${LABDIR}/.config && cp ${LABDIR}/.config ${LABDIR}/.config.bak) || :
-	$(Q)$(DOCKER_RUN) $(GRADER) -t $(TIMEOUT)
-	$(Q)(test -f ${LABDIR}/.config.bak && cp ${LABDIR}/.config.bak ${LABDIR}/.config && rm .config.bak) || :
+grade: build
+	$(Q)python3 $(GRADER) $(_QEMU) $(QEMU_OPTS)
 
-.PHONY: qemu qemu-gdb gdb defconfig build clean distclean grade all
+.PHONY: qemu qemu-grade qemu-gdb gdb defconfig build clean distclean grade all

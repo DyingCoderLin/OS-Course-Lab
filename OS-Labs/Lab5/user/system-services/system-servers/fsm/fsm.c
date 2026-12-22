@@ -30,6 +30,25 @@ int fs_num = 0;
 pthread_mutex_t fsm_client_cap_table_lock;
 pthread_rwlock_t mount_point_infos_rwlock;
 
+/* Caller holds the mount table lock. The client supplies a terminated
+ * absolute path, but does not initialize req->path_len. */
+static struct mount_point_info_node *resolve_mount(struct fsm_request *req)
+{
+        struct mount_point_info_node *mp = NULL;
+
+        /* Lab 5 TODO Begin (3a): select the longest matching mount point. */
+        /* Lab 5 TODO End (3a) */
+        if (!mp)
+                return NULL;
+
+        /* Lab 5 TODO Begin (3b): return the terminated mount path and
+         * the prefix length to skip. Keep the leading slash for root. */
+        /* Lab 5 TODO End (3b) */
+        return mp;
+}
+
+#include "mount_checks.h"
+
 /* Initialize when fsm start */
 static inline void init_utils(void)
 {
@@ -61,6 +80,7 @@ int init_fsm(void)
 
         /* Initialize */
         init_utils();
+        check_mount_resolution();
 
         ret = fsm_mount_fs("/tmpfs.srv", "/");
         if (ret < 0) {
@@ -144,20 +164,10 @@ int fsm_mount_fs(const char *path, const char *mount_point)
                         mount_point, strlen(mount_point), fs_cap);
         }
 
-        /* Lab 5 TODO Begin (Part 1) */
-        /* HINT: fsm has the ability to request page_cache syncing and mount and
-         * unmount request to the corresponding filesystem. Register an ipc client for each node*/
-        
-        /* mp_node->_fs_ipc_struct = ipc_register_client(...) */
-
-        /* Increment the fs_num */
-
-        /* Set the correct return value */
-
-        UNUSED(mp_node);
-
+        mp_node->_fs_ipc_struct = ipc_register_client(fs_cap);
+        fs_num++;
+        ret = 0;
         pthread_rwlock_unlock(&mount_point_infos_rwlock);
-        /* Lab 5 TODO End (Part 1) */
 
 out:
         return ret;
@@ -247,46 +257,29 @@ DEFINE_SERVER_HANDLER(fsm_dispatch)
         fsm_req = (struct fsm_request *)ipc_get_msg_data(ipc_msg);
         switch (fsm_req->req) {
         case FSM_REQ_PARSE_PATH: {
-                /* Lab 5 TODO Begin (Part 1) */
-
-                /* HINT: MountInfo is the info node that records each mount
-                 * point and actual path*/
-                /* It also contains a ipc_client that delegates the actual
-                 * filesystem. PARSE_PATH is the actual vfs layer that does the
-                 * path traversing */
-                /* e.g. /mnt/ -> /dev/sda1 /mnt/1 -> /dev/sda2 */
-                /* You should use the get_mount_point function to get
-                 * mount_info. for example get_mount_info will return
-                 * mount_info(/mnt/1/123) node that represents /dev/sda2.*/
-                /* You should use get_mount_info to get the mount_info and set
-                 * the fsm_req ipc_msg with mount_id*/
-
-                /* lock the mount_info with rdlock */
-
-                /* mpinfo = get_mount_point(..., ...) */
-
-                /* lock the client_cap_table with mutex */
-
-                /* mount_id = fsm_get_client_cap(...) */
-
-                /* if mount_id is not present, we first register the cap set the
-                 * cap and get mount_id */
-
-                /* set the mount_id, mount_path, mount_path_len in the fsm_req
-                 */
-
-                /* Specifically if we register a new fs_cap in the cap_table, we
-                 * should let the caller know with a fsm_req->new_cap_flag and
-                 * then return fs_cap (noted above from mount_id) to the
-                 * caller*/
-
-                /* Before returning to the caller , unlock the client_cap_table
-                 * and mount_info_table */
-
-                UNUSED(mpinfo);
-
-                UNUSED(mount_id);
-                /* Lab 5 TODO End (Part 1) */
+                pthread_rwlock_rdlock(&mount_point_infos_rwlock);
+                mpinfo = resolve_mount(fsm_req);
+                if (!mpinfo) {
+                        pthread_rwlock_unlock(&mount_point_infos_rwlock);
+                        ret = -EINVAL;
+                        break;
+                }
+                pthread_mutex_lock(&fsm_client_cap_table_lock);
+                mount_id = fsm_get_client_cap(client_badge, mpinfo->fs_cap);
+                if (mount_id < 0) {
+                        mount_id = fsm_set_client_cap(client_badge, mpinfo->fs_cap);
+                        if (mount_id >= 0) {
+                                ipc_set_msg_return_cap_num(ipc_msg, 1);
+                                ipc_set_msg_cap(ipc_msg, 0, mpinfo->fs_cap);
+                                ret_with_cap = true;
+                        } else {
+                                ret = mount_id;
+                        }
+                }
+                fsm_req->mount_id = mount_id;
+                fsm_req->new_cap_flag = ret_with_cap;
+                pthread_mutex_unlock(&fsm_client_cap_table_lock);
+                pthread_rwlock_unlock(&mount_point_infos_rwlock);
                 break;
         }
         case FSM_REQ_MOUNT: {
