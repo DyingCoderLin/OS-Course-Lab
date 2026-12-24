@@ -4,9 +4,9 @@
 
 本Lab一共分为四个部分：
 
-1. [Posix适配](./Lab5/posix.html)：分析ChCore是如何实现兼容posix的文件接口的。
-2. [FSM](./Lab5/FSM.html)：FSM是ChCore的虚拟文件系统的实现层，其主要负责页缓存，挂载点管理，以及路径对接。我们在此部分实现这一文件系统转发层。
-3. [FS_Base](./Lab5/base.html): FS_Base是文件系统实现层，由于在微内核系统中文件系统实际由一个个进程实现，所以我们统一包装标准的文件操作到通用库即为FS_Base，我们需要在这一个部分实现它。
+1. [Posix适配](./Lab5/posix.md)：分析ChCore是如何实现兼容posix的文件接口的。
+2. [FSM](./Lab5/FSM.md)：FSM是ChCore的虚拟文件系统的实现层，其主要负责页缓存，挂载点管理，以及路径对接。我们在此部分实现这一文件系统转发层。
+3. [FS_Base](./Lab5/base.md): FS_Base是文件系统实现层，由于在微内核系统中文件系统实际由一个个进程实现，所以我们统一包装标准的文件操作到通用库即为FS_Base，我们需要在这一个部分实现它。
 4. [Boweraccess](./Lab5/bower.md): FS_Page_Fault是文件系统PageFault的实现，本Lab需要同学们根据一个具体的任务使用页预取出来优化PageFault的触发。
 
 _**本次课堂练习仅需完成练习 1 和练习 3。练习 1 只需阅读代码，练习 3 只需补全 `fsm.c` 中 `resolve_mount` 函数的 3a、3b 两处填空。其他练习所需的实现已由框架提供，思考题无需作答。**_
