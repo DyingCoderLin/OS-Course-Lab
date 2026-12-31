@@ -165,6 +165,8 @@ ipc_msg_t *ipc_create_msg_with_cap(ipc_struct_t *icb, unsigned int data_len, uns
 char *ipc_get_msg_data(ipc_msg_t *ipc_msg);
 cap_t ipc_get_msg_cap(ipc_msg_t *ipc_msg, unsigned int cap_id);
 int ipc_set_msg_data(ipc_msg_t *ipc_msg, void *data, unsigned int offset, unsigned int len);
+int ipc_set_msg_cap_restrict(ipc_msg_t *ipc_msg, unsigned int cap_slot_index,
+                             cap_t cap, cap_right_t mask, cap_right_t rest);
 int ipc_set_msg_cap(ipc_msg_t *ipc_msg, unsigned int cap_slot_index, cap_t cap);
 unsigned int ipc_get_msg_send_cap_num(ipc_msg_t *ipc_msg);
 void ipc_set_msg_send_cap_num(ipc_msg_t *ipc_msg, unsigned int cap_num);

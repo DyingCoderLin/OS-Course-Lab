@@ -11,9 +11,10 @@
 cmake_minimum_required(VERSION 3.14)
 project(ChCore)
 
-set(_cmake_script_dir ${CMAKE_CURRENT_SOURCE_DIR}/scripts/build/cmake)
+set(_cmake_script_dir ${CMAKE_CURRENT_SOURCE_DIR}/../Scripts/build/cmake)
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${_cmake_script_dir}/Modules)
 set(CMAKE_PREFIX_PATH ${CMAKE_CURRENT_BINARY_DIR}/user)
+set(MUSL_LIBC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../Thirdparty/musl-libc)
 
 include(SubProject)
 include(CommonTools)
@@ -63,7 +64,9 @@ chcore_add_subproject(
     INSTALL_DIR ${_libc_install_dir}
     CMAKE_ARGS
         ${_common_args}
+        ${_cache_args}
         -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
+        -DMUSL_LIBC_DIR=${MUSL_LIBC_DIR}
     CMAKE_CACHE_ARGS ${_cache_args}
     INSTALL_COMMAND echo "Performed in CMake"
     BUILD_ALWAYS TRUE)
@@ -98,32 +101,32 @@ file(MAKE_DIRECTORY ${build_ramdisk_dir})
 
 # --- User ---
 
-set(_libs_source_dir ${CMAKE_CURRENT_SOURCE_DIR}/user/chcore-libs)
-set(_libs_build_dir ${CMAKE_CURRENT_BINARY_DIR}/user/chcore-libs)
-set(_libs_install_dir ${_libs_build_dir})
+# set(_libs_source_dir ${CMAKE_CURRENT_SOURCE_DIR}/user/chcore-libs)
+# set(_libs_build_dir ${CMAKE_CURRENT_BINARY_DIR}/user/chcore-libs)
+# set(_libs_install_dir ${_libs_build_dir})
 
-chcore_add_subproject(
-    libs
-    SOURCE_DIR ${_libs_source_dir}
-    BINARY_DIR ${_libs_build_dir}
-    INSTALL_DIR ${_libs_install_dir}
-    CMAKE_ARGS
-        ${_common_args}
-        -DCHCORE_MUSL_LIBC_INSTALL_DIR=${_libc_install_dir} # used by user.cmake toolchain to find `musl-gcc`
-        -DCHCORE_RAMDISK_DIR=${build_ramdisk_dir}
-        -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
-        -DCMAKE_TOOLCHAIN_FILE=${_cmake_script_dir}/Toolchains/user.cmake
-    CMAKE_CACHE_ARGS ${_cache_args}
-    INSTALL_COMMAND make install
-    DEPENDS libc
-    BUILD_ALWAYS TRUE)
+# chcore_add_subproject(
+#     libs
+#     SOURCE_DIR ${_libs_source_dir}
+#     BINARY_DIR ${_libs_build_dir}
+#     INSTALL_DIR ${_libs_install_dir}
+#     CMAKE_ARGS
+#         ${_common_args}
+#         -DCHCORE_MUSL_LIBC_INSTALL_DIR=${_libc_install_dir} # used by user.cmake toolchain to find `musl-gcc`
+#         -DCHCORE_RAMDISK_DIR=${build_ramdisk_dir}
+#         -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
+#         -DCMAKE_TOOLCHAIN_FILE=${_cmake_script_dir}/Toolchains/user.cmake
+#     CMAKE_CACHE_ARGS ${_cache_args}
+#     INSTALL_COMMAND make install
+#     DEPENDS libc
+#     BUILD_ALWAYS TRUE)
 
-set(_apps_source_dir ${CMAKE_CURRENT_SOURCE_DIR}/user/apps)
-set(_apps_build_dir ${CMAKE_CURRENT_BINARY_DIR}/user/apps)
+set(_apps_source_dir ${CMAKE_CURRENT_SOURCE_DIR}/user/tests)
+set(_apps_build_dir ${CMAKE_CURRENT_BINARY_DIR}/user/tests)
 set(_apps_install_dir ${_apps_build_dir})
 
-chcore_add_subproject( 
-    apps
+chcore_add_subproject(
+    tests
     SOURCE_DIR ${_apps_source_dir}
     BINARY_DIR ${_apps_build_dir}
     INSTALL_DIR ${_apps_install_dir}
@@ -135,7 +138,7 @@ chcore_add_subproject(
         -DCMAKE_TOOLCHAIN_FILE=${_cmake_script_dir}/Toolchains/user.cmake
     CMAKE_CACHE_ARGS ${_cache_args}
     INSTALL_COMMAND echo "Nothing to install"
-    DEPENDS libs
+    DEPENDS libc
     BUILD_ALWAYS TRUE)
 
 set(_system_services_source_dir ${CMAKE_CURRENT_SOURCE_DIR}/user/system-services)
@@ -166,14 +169,15 @@ chcore_add_subproject(
     INSTALL_DIR ${_system_services_install_dir}
     CMAKE_ARGS
         ${_common_args}
+        ${_cache_args}
         -DCHCORE_MUSL_LIBC_INSTALL_DIR=${_libc_install_dir} # used by user.cmake toolchain to find `musl-gcc`
         -DCHCORE_RAMDISK_DIR=${build_ramdisk_dir}
-        -DCHCORE_CI_CONFIG_DIR=${_ci_config_dir}
+        # -DCHCORE_CI_CONFIG_DIR=${_ci_config_dir}
         -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
         -DCMAKE_TOOLCHAIN_FILE=${_cmake_script_dir}/Toolchains/user.cmake
     CMAKE_CACHE_ARGS ${_cache_args}
     INSTALL_COMMAND echo "Nothing to install"
-    DEPENDS apps system-services-clean-incbin
+    DEPENDS libc system-services-clean-incbin tests
     BUILD_ALWAYS TRUE)
 
 # --- Kernel ---
@@ -198,6 +202,7 @@ chcore_add_subproject(
     INSTALL_DIR ${_kernel_install_dir}
     CMAKE_ARGS
         ${_common_args}
+        ${_cache_args}
         -DCHCORE_USER_INSTALL_DIR=${_system_services_install_dir} # used by kernel/CMakeLists.txt to incbin cpio files
         -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
         -DCMAKE_TOOLCHAIN_FILE=${_cmake_script_dir}/Toolchains/kernel.cmake
@@ -205,24 +210,25 @@ chcore_add_subproject(
     DEPENDS system-services kernel-clean-incbin
     BUILD_ALWAYS TRUE)
 
+
 # Generate toolchain file
 configure_file(${_cmake_script_dir}/Toolchains/toolchain_tpl.cmake 
                 toolchain.cmake
                 @ONLY)
 
 # Re-generate ramdisk
-add_custom_target(
-    rebuildproc
-    WORKING_DIRECTORY ${_system_services_build_dir}
-    COMMAND [ -d ${_system_services_build_dir}/CMakeFiles ] && ${CMAKE_COMMAND} --build . --target buildram || true
-)
+# add_custom_target(
+#     rebuildproc
+#     WORKING_DIRECTORY ${_system_services_build_dir}
+#     COMMAND [ -d ${_system_services_build_dir}/CMakeFiles ] && ${CMAKE_COMMAND} --build . --target buildram || true
+# )
 
-add_custom_target(
-    rambuild
-    WORKING_DIRECTORY ${_kernel_build_dir}
-    COMMAND [ -d ${_kernel_build_dir}/CMakeFiles ] && ${CMAKE_COMMAND} --build . --target rebuildkernel || true
-    DEPENDS rebuildproc
-)
+# add_custom_target(
+#     rambuild
+#     WORKING_DIRECTORY ${_kernel_build_dir}
+#     COMMAND [ -d ${_kernel_build_dir}/CMakeFiles ] && ${CMAKE_COMMAND} --build . --target rebuildkernel || true
+#     DEPENDS rebuildproc
+# )
 # --- Clean All ---
 
 add_custom_target(
@@ -233,17 +239,17 @@ add_dependencies(clean-all libc-clean-trigger system-services-clean-trigger)
 
 # --- Update Submodules (always run in local env) ---
 
-add_custom_target(update-submodules)
-
-macro(_update_submodule _target _subproject_path _module_rel_path)
-    add_custom_target(
-        ${_target}
-        WORKING_DIRECTORY ${_subproject_path}
-        COMMAND echo "Updating ${_subproject_path}/${_module_rel_path}..."
-        COMMAND git submodule update --init
-                --recursive --depth=1 ${_module_rel_path})
-    add_dependencies(update-submodules ${_target})
-endmacro()
+# add_custom_target(update-submodules)
+#
+# macro(_update_submodule _target _subproject_path _module_rel_path)
+#     add_custom_target(
+#         ${_target}
+#         WORKING_DIRECTORY ${_subproject_path}
+#         COMMAND echo "Updating ${_subproject_path}/${_module_rel_path}..."
+#         COMMAND git submodule update --init
+#                 --recursive --depth=1 ${_module_rel_path})
+#     add_dependencies(update-submodules ${_target})
+# endmacro()
 
 # _update_submodule(update-musl-libc ${_system_services_source_dir} chcore-libc/musl-libc)
 

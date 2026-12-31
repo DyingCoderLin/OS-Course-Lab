@@ -9,6 +9,4 @@
 # See the Mulan PSL v2 for more details.
 
 chcore_disable_clang_tidy()
-# add_library(chcoreelf STATIC libchcoreelf.c)
-add_library(chcoreelf STATIC IMPORTED GLOBAL)
-set_target_properties(chcoreelf PROPERTIES IMPORTED_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/libchcoreelf.a)
+add_library(chcoreelf libchcoreelf.c)

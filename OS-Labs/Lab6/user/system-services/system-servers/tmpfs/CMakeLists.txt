@@ -9,17 +9,11 @@
 # See the Mulan PSL v2 for more details.
 
 add_link_options(-static)
-chcore_enable_clang_tidy(
-    EXTRA_CHECKS -performance-no-int-to-ptr,-clang-analyzer-deadcode.DeadStores)
-message("CMAKE_C_CLANG_TIDY: ${CMAKE_C_CLANG_TIDY}")
 set(binary_path ${CHCORE_RAMDISK_DIR}/ramdisk.cpio)
 configure_file(incbin_ramdisk.tpl.S incbin_ramdisk.S)
 unset(binary_path)
-# add_library(cpio STATIC cpio.c cpio.h)
-add_library(cpio STATIC IMPORTED)
-set_target_properties(cpio PROPERTIES IMPORTED_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/libcpio.a)
-# target_include_directories(cpio PRIVATE ../chcore-libs/sys-libs/libboundscheck/include)
-add_executable(tmpfs.srv tmpfs.c.obj internal_ops.c.obj namei.c.obj mem_usage_tool.c.obj main.c.obj)
+add_library(cpio STATIC cpio.c cpio.h)
+add_executable(tmpfs.srv tmpfs.c internal_ops.c namei.c mem_usage_tool.c main.c)
 
 add_custom_target(touch-inc-ramdisk
                 COMMAND touch ${CMAKE_CURRENT_BINARY_DIR}/incbin_ramdisk.S)

@@ -1,84 +1,36 @@
 LAB := 6
+TIMEOUT ?= 30
 
-V := @
-PROJECT_DIR := .
-BUILD_DIR := $(PROJECT_DIR)/build
-KERNEL_IMG := $(BUILD_DIR)/kernel.img
-QEMU := qemu-system-aarch64
-_QEMU := $(PROJECT_DIR)/scripts/qemu/qemu_wrapper.sh $(QEMU)
-QEMU_GDB_PORT := 1234
-KEYBOARD_PORT := 10010
-MOUSE_PORT := 10011
-QEMU_OPTS := -machine raspi4b -serial null -serial mon:stdio -serial tcp::$(KEYBOARD_PORT),server,nowait -serial tcp::$(MOUSE_PORT),server,nowait -m size=2G -kernel $(KERNEL_IMG)
-GDB := gdb-multiarch
-CHBUILD := $(PROJECT_DIR)/chbuild
-QEMU_IMG := ipads/chcore_lab_qemu:v1.0
-DOCKER_RUN_CMD := docker run \
-	--rm \
-	-e DISPLAY=$(DISPLAY) \
-	-u $$(id -u $${USER}):$$(id -g $${USER}) \
-	-i -t \
-	-v /tmp/.X11-unix:/tmp/.X11-unix \
-	-v $$(pwd):$$(pwd) \
-	-w $$(pwd) \
-	--network=host \
-	$(QEMU_IMG) \
+include $(CURDIR)/../Scripts/lab.mk
 
-.PHONY: all
-all: rpi4-qemu
+# Fail-closed Lab6 submission recipe (replaces Scripts/submit.mk's `tar | :`).
+# Requires user/tests/sync_lab/my_sync.c to be a regular, non-symlink, non-empty
+# file, verifies the staged archive has exactly one regular member, and retains
+# any previous valid archive on failure.
+SYNC_SUBMIT_FILE := user/tests/sync_lab/my_sync.c
+SYNC_SUBMIT_OUT  := lab$(LAB).tar.gz
 
-.PHONY: defconfig clean distclean
+submit:
+	$(Q)set -eu; \
+	if [ -L "$(SYNC_SUBMIT_FILE)" ] || [ ! -f "$(SYNC_SUBMIT_FILE)" ] || [ ! -s "$(SYNC_SUBMIT_FILE)" ]; then \
+		echo "ERROR: $(SYNC_SUBMIT_FILE) must exist as a regular, non-symlink, non-empty file." >&2; \
+		exit 1; \
+	fi; \
+	tmp="$(SYNC_SUBMIT_OUT).tmp.$$$$"; \
+	trap 'rm -f "$$tmp"' EXIT; \
+	tar -czf "$$tmp" "$(SYNC_SUBMIT_FILE)"; \
+	members="$$(tar -tzf "$$tmp")"; \
+	if [ "$$members" != "$(SYNC_SUBMIT_FILE)" ]; then \
+		echo "ERROR: submission archive member check failed (got: $$members)" >&2; \
+		exit 1; \
+	fi; \
+	mode="$$(tar -tvzf "$$tmp" | head -n 1 | cut -c1)"; \
+	if [ "$$mode" != "-" ]; then \
+		echo "ERROR: submission archive member is not a regular file (mode: $$mode)" >&2; \
+		exit 1; \
+	fi; \
+	mv -f "$$tmp" "$(SYNC_SUBMIT_OUT)"; \
+	trap - EXIT; \
+	echo "  Submit Lab$(LAB)"
 
-defconfig:
-	$(V)$(CHBUILD) defconfig
-
-rpi4-qemu:
-	$(V)rm -rf $(PROJECT_DIR)/kernel
-	$(V)cp -r $(PROJECT_DIR)/kernel-rpi4 $(PROJECT_DIR)/kernel
-	$(V)rm -rf $(PROJECT_DIR)/ramdisk
-	$(V)cp -r $(PROJECT_DIR)/ramdisk-rpi4 $(PROJECT_DIR)/ramdisk
-	$(V)sed -i '2s/.*/  filename: \/circle_qemu.srv/' $(PROJECT_DIR)/ramdisk/server_configure.yaml
-	$(V)sed -i '7s/.*/# - audio/' $(PROJECT_DIR)/ramdisk/server_configure.yaml
-	$(V)test -f $(PROJECT_DIR)/.config || $(CHBUILD) defconfig raspi4
-	$(V)$(CHBUILD) build
-
-rpi4-board:
-	$(V)rm -rf $(PROJECT_DIR)/kernel
-	$(V)cp -r $(PROJECT_DIR)/kernel-rpi4 $(PROJECT_DIR)/kernel
-	$(V)rm -rf $(PROJECT_DIR)/ramdisk
-	$(V)cp -r $(PROJECT_DIR)/ramdisk-rpi4 $(PROJECT_DIR)/ramdisk
-	$(V)sed -i '2s/.*/  filename: \/circle_onboard.srv/' $(PROJECT_DIR)/ramdisk/server_configure.yaml
-	$(V)sed -i '7s/.*/  - audio/' $(PROJECT_DIR)/ramdisk/server_configure.yaml
-	$(V)test -f $(PROJECT_DIR)/.config || $(CHBUILD) defconfig raspi4
-	$(V)$(CHBUILD) build
-
-rpi3-board:
-	$(V)rm -rf $(PROJECT_DIR)/kernel
-	$(V)cp -r $(PROJECT_DIR)/kernel-rpi3 $(PROJECT_DIR)/kernel
-	$(V)rm -rf $(PROJECT_DIR)/ramdisk
-	$(V)cp -r $(PROJECT_DIR)/ramdisk-rpi3 $(PROJECT_DIR)/ramdisk
-	$(V)test -f $(PROJECT_DIR)/.config || $(CHBUILD) defconfig raspi3
-	$(V)$(CHBUILD) build
-
-clean:
-	$(V)$(CHBUILD) clean
-	$(V)rm -rf $(PROJECT_DIR)/kernel
-	$(V)rm -rf $(PROJECT_DIR)/ramdisk	
-
-distclean:
-	$(V)$(CHBUILD) distclean
-	$(V)rm -rf $(PROJECT_DIR)/kernel
-	$(V)rm -rf $(PROJECT_DIR)/ramdisk	
-
-.PHONY: qemu qemu-gdb gdb
-
-qemu:	
-	$(V)xhost +
-	$(V)$(DOCKER_RUN_CMD) $(QEMU_OPTS)
-
-qemu-gdb:
-	$(V)$(_QEMU) -S -gdb tcp::$(QEMU_GDB_PORT) $(QEMU_OPTS)
-
-gdb:
-	$(V)$(GDB) -x $(PROJECT_DIR)/.gdbinit
-
+.PHONY: submit

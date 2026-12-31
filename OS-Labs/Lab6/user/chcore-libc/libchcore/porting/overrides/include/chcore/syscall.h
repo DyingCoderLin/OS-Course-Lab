@@ -16,6 +16,8 @@
 #include <chcore/type.h>
 #include <stdio.h>
 #include <chcore/memory.h>
+#include <uapi/object.h>
+#include <time.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -41,6 +43,9 @@ int usys_get_phys_addr(void *vaddr, unsigned long *paddr);
 int usys_revoke_cap(cap_t obj_cap, bool revoke_copy);
 int usys_transfer_caps(cap_t dest_group_cap, cap_t *src_caps, int nr_caps,
                        cap_t *dst_caps);
+int usys_transfer_caps_restrict(cap_t dest_group_cap, cap_t *src_caps,
+                                int nr_caps, cap_t *dst_caps,
+                                cap_right_t *masks, cap_right_t *rests);
 
 _Noreturn void usys_exit(unsigned long ret);
 void usys_yield(void);
@@ -63,7 +68,7 @@ _Noreturn void usys_ipc_exit_routine_return(void);
 cap_t usys_ipc_get_cap(cap_t conn, int index);
 int usys_ipc_set_cap(cap_t conn, int index, cap_t cap);
 int usys_ipc_set_cap_restrict(cap_t conn, int index, cap_t cap,
-                              bool restrict_rights, cap_right_t new_rights);
+                              cap_right_t mask, cap_right_t rest);
 
 int usys_set_affinity(cap_t thread_cap, s32 aff);
 s32 usys_get_affinity(cap_t thread_cap);
@@ -78,6 +83,9 @@ void usys_top(void);
 int usys_user_fault_register(cap_t notific_cap, vaddr_t msg_buffer);
 int usys_user_fault_map(badge_t client_badge, vaddr_t fault_va,
                         vaddr_t remap_va, bool copy, vmr_prop_t perm);
+/* Only for Lab7 */
+int usys_user_fault_map_batched(badge_t client_badge, vaddr_t fault_va,
+                            vaddr_t remap_va, bool copy, vmr_prop_t perm, bool completed, vaddr_t orig_fault_va);
 int usys_map_pmo_with_length(cap_t pmo_cap, vaddr_t addr, unsigned long perm,
                              size_t length);
 int usys_unmap_pmo_with_length(cap_t pmo_cap, unsigned long addr, size_t size);
@@ -95,7 +103,7 @@ void usys_cache_config(unsigned long option);
 #endif
 
 cap_t usys_create_notifc(void);
-int usys_wait(cap_t notifc_cap, bool is_block, void *timeout);
+int usys_wait(cap_t notifc_cap, bool is_block, struct timespec *timeout);
 int usys_notify(cap_t notifc_cap);
 
 int usys_register_recycle_thread(cap_t cap, unsigned long buffer);

@@ -8,6 +8,4 @@
 # PURPOSE.
 # See the Mulan PSL v2 for more details.
 
-# add_library(refcnt STATIC librefcnt.c)
-add_library(refcnt STATIC IMPORTED GLOBAL)
-set_target_properties(refcnt PROPERTIES IMPORTED_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/librefcnt.a)
+add_library(refcnt librefcnt.c)

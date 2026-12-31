@@ -9,22 +9,27 @@
 # See the Mulan PSL v2 for more details.
 
 set(SYS_SERVER_CONFIGURE_FILE "/server_configure.yaml")
-chcore_enable_clang_tidy()
 include_directories(include)
 add_subdirectory(libs)
 add_executable(
     procmgr.srv
-    proc_node.c.obj
-    procmgr.c.obj
-    recycle.c.obj
-    shell_msg_handler.c.obj
-    start_daemon_service.c.obj
-    srvmgr.c.obj
-    loader.c.obj)
+    proc_node.c
+    procmgr.c
+    recycle.c
+    shell_msg_handler.c
+    start_daemon_service.c
+    srvmgr.c
+    loader.c)
+
+add_library(cyaml STATIC IMPORTED)
+set_target_properties(cyaml PROPERTIES IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/libs/libcyaml.a")
+add_library(yaml STATIC IMPORTED)
+set_target_properties(yaml PROPERTIES IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/libs/libyaml.a")
 target_link_libraries(procmgr.srv PRIVATE chcoreelf)
 target_link_libraries(procmgr.srv PRIVATE launch)
 target_link_libraries(procmgr.srv PRIVATE refcnt)
 target_link_libraries(procmgr.srv PRIVATE cyaml)
+target_link_libraries(procmgr.srv PRIVATE yaml)
 target_compile_definitions(procmgr.srv PRIVATE SYS_SERVER_CONFIGURE_FILE="${SYS_SERVER_CONFIGURE_FILE}")
 
 macro(_procmgr_incbin _target_name _binary_name _binary_path)
@@ -37,8 +42,10 @@ macro(_procmgr_incbin _target_name _binary_name _binary_path)
     unset(_binary_path)
 endmacro()
 
+
 _procmgr_incbin(fsm.srv fsm_elf
                 ${system_services_build_dir}/system-servers/fsm/fsm.srv)
+
 _procmgr_incbin(tmpfs.srv tmpfs_elf
                 ${system_services_build_dir}/system-servers/tmpfs/tmpfs.srv)
 
@@ -68,10 +75,10 @@ chcore_all_force_static_linked()
 get_directory_property(defs DIRECTORY ${CMAKE_SOURCE_DIR} COMPILE_DEFINITIONS)
 add_custom_target(
     generate_configure_file ALL
-    # COMMAND python3 
-    # ${CMAKE_CURRENT_SOURCE_DIR}/srvmgr_config_generator/generate_config.py 
-    # ${CONFIGURABLE_SERVER_CONFIG_INTERMEDIATE_FILE}
-    # ${USER_SERVER_CONFIG_INTERMEDIATE_FILE}
-    # ${CHCORE_RAMDISK_DIR}/${SYS_SERVER_CONFIGURE_FILE} ARGS ${defs}
+    COMMAND python3 
+    ${CMAKE_CURRENT_SOURCE_DIR}/srvmgr_config_generator/generate_config.py 
+    ${CONFIGURABLE_SERVER_CONFIG_INTERMEDIATE_FILE}
+    ${USER_SERVER_CONFIG_INTERMEDIATE_FILE}
+    ${CHCORE_RAMDISK_DIR}/${SYS_SERVER_CONFIGURE_FILE} ARGS ${defs}
 )
 

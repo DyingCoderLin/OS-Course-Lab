@@ -41,6 +41,9 @@
   - [VFS(FS_Base)](./Lab5/base.md)
   - [BowerAccess](./Lab5/bower.md)
 
+- [Lab6: 并发同步原语与多线程编程](./Lab6.md)
+  - [一站式原理与源码参考](./Lab6/reference.md)
+
 ---
 
 - [Detail: 源码详解](./Appendix/source-code.md)

@@ -2,6 +2,10 @@
 
 *.obj binary
 *.dbg.obj binary
+*.elf binary
+*.bin binary
+*.dat binary
+*.a binary
 *.png binary
 *.jpg binary
 *.jpeg binary

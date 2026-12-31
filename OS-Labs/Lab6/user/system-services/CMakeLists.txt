@@ -11,7 +11,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(ChCoreSystemServices ASM C)
 
-find_package(chcore-libs REQUIRED)
+# find_package(chcore-libs REQUIRED)
 
 set(custom_ramdisk_dir ${CHCORE_PROJECT_DIR}/ramdisk)
 set(system_services_build_dir ${CMAKE_CURRENT_BINARY_DIR})
@@ -76,4 +76,4 @@ endforeach()
 add_custom_target(custom-clean DEPENDS ${_clean_targets})
 
 # Rebuild tmpfs & procmgr when ramdisk changes
-add_custom_target(buildram DEPENDS tmpfs.srv create-procmgr-bin)
+# add_custom_target(buildram DEPENDS tmpfs.srv create-procmgr-bin)

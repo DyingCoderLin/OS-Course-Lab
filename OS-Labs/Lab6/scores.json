@@ -1,0 +1,7 @@
+[
+  {"id": 0, "msg": "Init & futex sanity", "proposed": 10},
+  {"id": 1, "msg": "Ticket spinlock mutual exclusion", "proposed": 20},
+  {"id": 2, "msg": "Ticket spinlock FIFO fairness", "proposed": 15},
+  {"id": 3, "msg": "3-state futex sleep mutex", "proposed": 30},
+  {"id": 4, "msg": "Bounded buffer MPMC", "proposed": 25}
+]

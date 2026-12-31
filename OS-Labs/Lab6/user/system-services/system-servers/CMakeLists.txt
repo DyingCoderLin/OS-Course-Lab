@@ -27,14 +27,11 @@ function(chcore_add_user_server file)
     list(APPEND _list ${CMAKE_CURRENT_SOURCE_DIR}/${file})
     set(USER_SERVER_CONFIG_FILES ${_list} CACHE INTERNAL "User server config files")
 endfunction()
-
 # Process Manager
 add_subdirectory(procmgr)
 
-# # Shell
-# if(CHCORE_APP_SHELL)
-#     add_subdirectory(chcore_shell)
-# endif()
+# Shell
+# add_subdirectory(chcore_shell)
 
 # File System Manager
 add_subdirectory(fsm)
@@ -52,21 +49,19 @@ add_subdirectory(tmpfs)
 #     add_subdirectory(littlefs)
 # endif()
 
-# # Network Stack
-# if(CHCORE_SERVER_LWIP)
-#     add_subdirectory(lwip)
-# endif()
+# Network Stack
+# add_subdirectory(lwip)
 
-# # Device Drivers
+# Device Drivers
 # add_subdirectory(drivers)
 
-# # GUI
+# GUI
 # if(CHCORE_SERVER_GUI)
-    add_subdirectory(gui)
+#     add_subdirectory(gui)
 #     add_subdirectory(terminal)
 # endif()
 
-# # SHM POSIX API
+# SHM POSIX API
 # if(CHCORE_SERVER_POSIX_SHM)
 #     add_subdirectory(posix_shm)
 # endif()
@@ -84,7 +79,6 @@ add_subdirectory(tmpfs)
 # else()
 #     chcore_all_dynamic_linked_exec()
 # endif()
-
 add_custom_target(generate_configurable_server_intermediate_file
     COMMAND ${CMAKE_COMMAND} -E echo "${CONFIGURABLE_SERVER_CONFIG_FILES}" > ${CONFIGURABLE_SERVER_CONFIG_INTERMEDIATE_FILE}
     COMMAND ${CMAKE_COMMAND} -E echo "CONFIG_FILE_PATH=\"${CONFIGURABLE_SERVER_CONFIG_INTERMEDIATE_FILE}\""

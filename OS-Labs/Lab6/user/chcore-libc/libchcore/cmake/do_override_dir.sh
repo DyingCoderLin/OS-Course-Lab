@@ -11,14 +11,14 @@
 
 set -e
 
-self=`basename "$0"`
+self=$(basename "$0")
 
 function usage {
-    echo "Usage: $self [overrides_absolute_path] [target_absolute_path]"
+    echo "Usage: $self [[overrides_absolute_path]] [[target_absolute_path]]"
     exit 1
 }
 
-if [ "$#" -ne 2 ]; then
+if [[ "$#" -ne 2 ]]; then
     usage
 fi
 
@@ -61,58 +61,38 @@ target=$2
 function traverse {
     for file in "$1"/*; do
         rel_path=${file#$overrides/}
-        target_dir=$(dirname "$target/$rel_path")
-        file_name=$(basename "$file" | cut -d. -f1)
-        file_ext="${file#*.}"
-        if [ "$file_ext" == "$file" ]; then
-            file_ext=""
-        fi
+        target_file=$target/$rel_path
 
-        if [ -d "$file" ]; then
-            if [ ! -e "$target_dir/$file_name" ]; then
-                ln -s "$file" "$target_dir/$file_name"
-                echo "--- Overrided ${target_dir}/${file_name} with ${file} symlink"
-            elif [ ! -L "$target_dir/$file_name" ]; then
-                traverse "$file"
+        if [[ -d "$file" ]]; then
+            if [[ ! -e "$target_file" ]]; then
+                cp -r "$file" "$target_file"
+                touch "$target_file.sym"
+                echo "--- Overrided ${target_file} with ${file}"
             else
-                echo "--- Target directory ${target_dir}/${file_name} has been overrided, skipping..."
+                traverse "$file"
             fi
-        elif [ -f "$file" ]; then
-            found=false
-            for target_file in "$target_dir"/*; do
-                target_file_name=$(basename "$target_file" | cut -d. -f1)
-                target_file_ext="${target_file#*.}"
-                target_file_final_ext="${target_file##*.}"
-                if [ "$target_file_ext" == "$target_file" ]; then
-                    target_file_ext=""
-                fi
-                if [ "$file_name" == "$target_file_name" ] && [ "$target_file_final_ext" != "bak" ]; then
-                    found=true
-                    mv "$target_file" "$target_file.bak"
-                    if [ -z "$target_file_ext" ]; then
-                        ln -s "$file" "$target_dir/$file_name"
-                        echo "--- Overrided ${target_dir}/${file_name} with ${file}"
-                    else
-                        ln -s "$file" "$target_dir/$file_name.$file_ext"
-                        echo "--- Overrided ${target_dir}/${file_name}.${file_ext} with ${file}"
-                    fi
-                    break
-                fi
-            done
-            if [ "$found" = false ]; then
-                if [ -z "$file_ext" ]; then
-                    ln -s "$file" "$target_dir/$file_name"
-                    echo "--- Created symlink ${target_dir}/${file_name} for ${file}"
+        elif [[ -f "$file" ]]; then
+            if [[ "$file" == *.del ]]; then
+                target_file="${target_file%.del}"
+                if [[ -e "${target_file}" ]]; then
+                    mv "${target_file}" "$target_file.bak"
+                    echo "--- Overrided ${target_file} with ${file}"
                 else
-                    ln -s "$file" "$target_dir/$file_name.$file_ext"
-                    echo "--- Created symlink ${target_dir}/${file_name}.${file_ext} for ${file}"
+                    echo "--- Target file ${target_file} has been deleted, skipping..."
+                fi
+            else
+                if [[ ! -e "$target_file" ]]; then
+                    cp "$file" "$target_file"
+                    touch "$target_file.sym"
+                    echo "--- Overrided ${target_file} with ${file}"
+                else 
+                    mv "$target_file" "$target_file.bak"
+                    cp "$file" "$target_file"
+                    echo "--- Overrided ${target_file} with ${file}"
                 fi
             fi
         fi
     done
 }
-
-
-
 
 traverse $overrides

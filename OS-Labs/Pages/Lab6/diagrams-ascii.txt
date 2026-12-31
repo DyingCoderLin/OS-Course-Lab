@@ -1,0 +1,47 @@
+CS3601 Lab 6 - Pure-ASCII Fallback Diagrams (for terminal / non-SVG viewers)
+=============================================================================
+
+1. TODO 1: AArch64 RELAXED Reordering vs RELEASE Floor + ACQUIRE Ceiling
+-----------------------------------------------------------------------------
+
+[1] Unconstrained (all RELAXED): reordering leaks critical section -> dirty read
+    Core 0 (unlock)                         Core 1 (lock)
+    +------------------------------+        +------------------------------+
+    | (src 1) data = 42  ---+      |        |      +--- (early) r = data   | -> r == 0!
+    | now_serving = 1       | leak | -----> | now_serving == 1 [RELAXED]   |
+    | (late)  data = 42 <---+      |  none  |      +--- (src 2) r = data   |
+    +------------------------------+        +------------------------------+
+
+[2] Paired (RELEASE floor + ACQUIRE ceiling): critical section locked -> r == 42
+    Core 0 (unlock)                         Core 1 (lock)
+    +------------------------------+        +------------------------------+
+    | 1. data = 42                 |        | (no R/W hoist above ceiling) |
+    |  (no R/W sink below floor)   |        | ============================ |
+    | ============================ |        | ldar  [ACQUIRE ceiling]      |
+    | stlr  [RELEASE floor]        | =sync=>| now_serving == 1             |
+    | now_serving = 1              |        | 2. r = data   (must be 42!)  |
+    +------------------------------+        +------------------------------+
+
+
+2. TODO 2: 3-State Futex Sleep Mutex State Transitions (0 / 1 / 2)
+-----------------------------------------------------------------------------
+
+               fast-path lock: CAS 0 -> 1 (0 syscalls)
+            +--------------------------------------------+
+            |                                            v
+  +------------------+                        +-----------------------+
+  |   0: UNLOCKED    | <--------------------- | 1: LOCKED_NO_WAITERS  |
+  +------------------+  fast-path unlock      +-----------------------+
+     ^       |          1 -> 0 (0 syscalls)               |
+     |       |                                            | contention:
+     |       | slow-path acquire                          | mark state = 2,
+     |       | 0 -> 2 (keep 2 so                          | futex_wait(2)
+     |       | remaining waiters                          |
+     |       | are not lost)                              v
+     |       |                                +-----------------------+
+     |       +------------------------------> | 2: LOCKED_CONTENDED   |
+     |                                        +-----------------------+
+     |   contended unlock: 2 -> 0                 |     ^         |
+     +--------------------------------------------+     | retry:  |
+         futex_wake(&state, 1)                          +---------+
+         (wake 1 waiter only)                        still 2 -> wait(2)

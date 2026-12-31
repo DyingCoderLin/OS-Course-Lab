@@ -8,6 +8,5 @@
 # PURPOSE.
 # See the Mulan PSL v2 for more details.
 
-# add_library(launch STATIC liblaunch.c)
-add_library(launch STATIC IMPORTED GLOBAL)
-set_target_properties(launch PROPERTIES IMPORTED_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/liblaunch.a)
+add_library(launch liblaunch.c)
+target_link_libraries(launch PRIVATE chcoreelf)

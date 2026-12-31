@@ -17,26 +17,22 @@ includedir = $(prefix)/include
 libdir = $(prefix)/lib
 syslibdir = /lib
 
+ohrootdir = ../../../../../../../
+teekerneldir = $(ohrootdir)/base/tee/tee_os_kernel
+
 MALLOC_DIR = mallocng
 SRC_DIRS = $(addprefix $(srcdir)/,src/* src/malloc/$(MALLOC_DIR) crt ldso $(COMPAT_SRC_DIRS))
-BASE_EXTENSIONS := c obj
-BASE_GLOBS = $(foreach ext,$(BASE_EXTENSIONS),$(addsuffix /*.$(ext),$(SRC_DIRS)))
-ARCH_EXTENSIONS := c obj s S
-ARCH_GLOBS = $(foreach ext,$(ARCH_EXTENSIONS),$(addsuffix /$(ARCH)/*.$(ext),$(SRC_DIRS)))
+BASE_GLOBS = $(addsuffix /*.c,$(SRC_DIRS))
+ARCH_GLOBS = $(addsuffix /$(ARCH)/*.[csS],$(SRC_DIRS))
 BASE_SRCS = $(sort $(wildcard $(BASE_GLOBS)))
 ARCH_SRCS = $(sort $(wildcard $(ARCH_GLOBS)))
-BASE_OBJS_0 = $(patsubst $(srcdir)/%.c.obj,%.o, $(BASE_SRCS))
-BASE_OBJS_1 = $(patsubst $(srcdir)/%.c,%.o,$(BASE_OBJS_0))
-BASE_OBJS = $(BASE_OBJS_1)
-ARCH_OBJS_0 = $(patsubst $(srcdir)/%.c,%.o,$(ARCH_SRCS))
-ARCH_OBJS_1 = $(patsubst $(srcdir)/%.c.obj,%.o,$(ARCH_OBJS_0))
-ARCH_OBJS_2 = $(patsubst $(srcdir)/%.s,%.o,$(ARCH_OBJS_1))
-ARCH_OBJS_3 = $(patsubst $(srcdir)/%.s.obj,%.o,$(ARCH_OBJS_2))
-ARCH_OBJS_4 = $(patsubst $(srcdir)/%.S,%.o,$(ARCH_OBJS_3))
-ARCH_OBJS_5 = $(patsubst $(srcdir)/%.S.obj,%.o,$(ARCH_OBJS_4))
-ARCH_OBJS = $(ARCH_OBJS_5)
+BASE_OBJS = $(patsubst $(srcdir)/%,%.o,$(basename $(BASE_SRCS)))
+ARCH_OBJS = $(patsubst $(srcdir)/%,%.o,$(basename $(ARCH_SRCS)))
 REPLACED_OBJS = $(sort $(subst /$(ARCH)/,/,$(ARCH_OBJS)))
 ALL_OBJS = $(addprefix obj/, $(filter-out $(REPLACED_OBJS), $(sort $(BASE_OBJS) $(ARCH_OBJS))))
+BOUNDS_CHECKING_OBJS = $(wildcard $(ohrootdir)/third_party/bounds_checking_function/obj/*)
+PWD = $(pwd)
+OH_TEE_OBJS = $(wildcard $(teekerneldir)/user/chcore-libs/sys-libs/libohtee/*.c.o)
 
 LIBC_OBJS = $(filter obj/src/%,$(ALL_OBJS)) $(filter obj/compat/%,$(ALL_OBJS))
 LDSO_OBJS = $(filter obj/ldso/%,$(ALL_OBJS:%.o=%.lo))
@@ -69,7 +65,7 @@ INSTALL = $(srcdir)/tools/install.sh
 ARCH_INCLUDES = $(wildcard $(srcdir)/arch/$(ARCH)/bits/*.h)
 GENERIC_INCLUDES = $(wildcard $(srcdir)/arch/generic/bits/*.h)
 INCLUDES = $(wildcard $(srcdir)/include/*.h $(srcdir)/include/*/*.h $(srcdir)/include/*/*/*.h)
-UAPI_INCLUDES = $(wildcard $(UAPI_INCLUDE)/uapi/*.h)
+UAPI_INCLUDES = $(wildcard $(UAPI_INCLUDE)/uapi/*.h $(UAPI_INCLUDE)/uapi/*/*.h)
 ALL_INCLUDES = $(sort $(INCLUDES:$(srcdir)/%=%) $(GENH:obj/%=%) $(ARCH_INCLUDES:$(srcdir)/arch/$(ARCH)/%=include/%) $(GENERIC_INCLUDES:$(srcdir)/arch/generic/%=include/%) $(UAPI_INCLUDES:$(UAPI_INCLUDE)/%=include/%))
 
 EMPTY_LIB_NAMES = m rt pthread crypt util xnet resolv dl
@@ -89,6 +85,13 @@ LDSO_PATHNAME = $(syslibdir)/ld-musl-$(ARCH)$(SUBARCH).so.1
 -include config.mak
 -include $(srcdir)/arch/$(ARCH)/arch.mak
 
+# cross-compiling libc with clang
+ifeq (clang, $(findstring clang, $(CC)))
+	CFLAGS_ALL += -target ${TARGET}
+	LDFLAGS_ALL += -fuse-ld=lld
+	LIBCC = -lclang_rt.builtins
+endif
+
 ifeq ($(ARCH),)
 
 all:
@@ -97,7 +100,7 @@ all:
 
 else
 
-all:$(ALL_LIBS) $(ALL_TOOLS)
+all: $(ALL_LIBS) $(ALL_TOOLS)
 
 OBJ_DIRS = $(sort $(patsubst %/,%,$(dir $(ALL_LIBS) $(ALL_TOOLS) $(ALL_OBJS) $(GENH) $(GENH_INT))) obj/include)
 
@@ -148,11 +151,11 @@ CC_CMD = $(CC) $(CFLAGS_ALL) -c -o $@ $<
 ifeq ($(ADD_CFI),yes)
 	AS_CMD = LC_ALL=C awk -f $(srcdir)/tools/add-cfi.common.awk -f $(srcdir)/tools/add-cfi.$(ARCH).awk $< | $(CC) $(CFLAGS_ALL) -x assembler -c -o $@ -
 else
-	AS_CMD = $(CC_CMD)
+	AS_CMD = $(CC) $(CFLAGS_ALL) -x assembler-with-cpp -c -o $@ $<
 endif
 
 obj/%.o: $(srcdir)/%.s
-	$(AS_CMD)
+	($(AS_CMD) 2> /dev/null) || $(CC_CMD)
 
 obj/%.o: $(srcdir)/%.S
 	$(CC_CMD)
@@ -160,33 +163,14 @@ obj/%.o: $(srcdir)/%.S
 obj/%.o: $(srcdir)/%.c $(GENH) $(IMPH)
 	$(CC_CMD)
 
-obj/%.o: $(srcdir)/%.c.obj
-	cp $< $@
-
-obj/%.o: $(srcdir)/%.S.obj
-	cp $< $@
-
-obj/%.o: $(srcdir)/%.s.obj
-	cp $< $@
-
 obj/%.lo: $(srcdir)/%.s
-	$(AS_CMD)
+	($(AS_CMD) 2> /dev/null) || $(CC_CMD)
 
 obj/%.lo: $(srcdir)/%.S
 	$(CC_CMD)
 
 obj/%.lo: $(srcdir)/%.c $(GENH) $(IMPH)
 	$(CC_CMD)
-
-obj/%.lo: $(srcdir)/%.c.obj
-	cp $< $@
-
-obj/%.lo: $(srcdir)/%.S.obj
-	cp $< $@
-
-obj/%.lo: $(srcdir)/%.s.obj
-	cp $< $@
-
 
 lib/libc.so: $(LOBJS) $(LDSO_OBJS)
 	$(CC) $(CFLAGS_ALL) $(LDFLAGS_ALL) -nostdlib -shared \
@@ -223,7 +207,7 @@ obj/musl-strip: config.mak
 	chmod +x $@
 
 obj/%-clang: $(srcdir)/tools/%-clang.in config.mak
-	sed -e 's!@CC@!$(WRAPCC_CLANG)!g' -e 's!@PREFIX@!$(prefix)!g' -e 's!@INCDIR@!$(includedir)!g' -e 's!@LIBDIR@!$(libdir)!g' -e 's!@LDSO@!$(LDSO_PATHNAME)!g' $< > $@
+	sed -e 's!@CC@!$(WRAPCC_CLANG)!g' -e 's!@PREFIX@!$(prefix)!g' -e 's!@INCDIR@!$(includedir)!g' -e 's!@LIBDIR@!$(libdir)!g' -e 's!@LDSO@!$(LDSO_PATHNAME)!g' -e 's!@TARGET@!$(TARGET)!g' -e 's!@COMPILER_DIR@!$(COMPILER_DIR)!g'  $< > $@
 	chmod +x $@
 
 $(DESTDIR)$(bindir)/%: obj/%
